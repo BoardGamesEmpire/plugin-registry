@@ -214,6 +214,7 @@ cd backend
 npm ci
 NX_NO_CLOUD=true npm run nx -- build plugin-toolkit
 cd ..
+npm run index -- --check
 npm run check
 ```
 
@@ -245,7 +246,8 @@ is why the check warns about it. Move it to `beta`, unless you mean it.
 The maintainer checks that:
 
 - [ ] The source repository exists and matches the description.
-- [ ] The category in the entry is the same as in the plugin manifest.
+- [ ] The category in the entry suits the plugin. The check compares it with the
+      plugin manifest's.
 - [ ] The author's identity can be checked, for example through their GitHub
       account.
 - [ ] The plugin manifest is valid. The check does this.

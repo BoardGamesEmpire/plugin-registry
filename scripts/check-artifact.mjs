@@ -1,7 +1,7 @@
 /**
  * Checks one release's plugin artifact: that it downloads, matches its
- * checksum, passes `bge-plugin validate` and declares the entry's slug and
- * version (BoardGamesEmpire/backend#1098).
+ * checksum, passes `bge-plugin validate` and declares the entry's slug,
+ * category and version (BoardGamesEmpire/backend#1098).
  *
  * The link and the bytes come from strangers. Nothing from the artifact is
  * ever run.
@@ -183,6 +183,12 @@ export const checkArtifact = async (release, server, options = {}) => {
 
     if (manifest.slug !== release.slug) {
       mismatches.push(`the plugin artifact has slug ${manifest.slug}, and the entry has ${release.slug}`);
+    }
+
+    if (manifest.category !== release.category) {
+      mismatches.push(
+        `the plugin artifact has category ${manifest.category}, and the entry has ${release.category}`,
+      );
     }
 
     if (manifest.version !== release.version) {

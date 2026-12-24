@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 const EXPORTS = {
   manifest: [
     'PLUGIN_ARCHIVE_MAX_COMPRESSED_BYTES',
+    'PLUGIN_RELEASE_CHANNELS',
     'RESERVED_PLUGIN_SLUGS',
     'parseRegistryIndex',
     'registryEntrySchema',
@@ -24,6 +25,7 @@ const EXPORTS = {
  * @typedef {object} ServerChecks
  * @property {number} PLUGIN_ARCHIVE_MAX_COMPRESSED_BYTES
  * @property {ReadonlySet<string>} RESERVED_PLUGIN_SLUGS
+ * @property {readonly string[]} PLUGIN_RELEASE_CHANNELS
  * @property {string} bgeVersion The backend's version, which `bgeCompat` is checked against.
  * @property {Function} extractPluginArchive
  * @property {Function} parseRegistryIndex

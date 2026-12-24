@@ -5,6 +5,7 @@
  * The entry files come from strangers: each one is read as data, a bad one
  * becomes a named problem, and the others are still read.
  */
+import { realpathSync } from 'node:fs';
 import { lstat, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -222,6 +223,14 @@ const readTextOrNull = async (path) => {
   }
 };
 
+/**
+ * Whether Node was started on the module at `moduleUrl`. `import.meta.main`
+ * is not used: an older Node leaves it undefined, so the script would do
+ * nothing and exit 0.
+ */
+export const isMain = (moduleUrl) =>
+  process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLToPath(moduleUrl);
+
 const main = async () => {
   const { values } = parseArgs({ options: { check: { type: 'boolean', default: false } } });
   const registryDir = fileURLToPath(new URL('../registry', import.meta.url));
@@ -253,6 +262,6 @@ const main = async () => {
   return 1;
 };
 
-if (import.meta.main) {
+if (isMain(import.meta.url)) {
   process.exitCode = await main();
 }

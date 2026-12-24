@@ -81,7 +81,7 @@ const main = async () => {
     report('warning', problem);
   }
 
-  const releases = releasesToCheck(baseIndex, files);
+  const releases = releasesToCheck(baseIndex, files, server.PLUGIN_RELEASE_CHANNELS);
 
   // One at a time, so only one plugin artifact is on disk.
   for (const release of releases) {

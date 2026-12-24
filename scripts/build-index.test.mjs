@@ -205,3 +205,15 @@ test('--check exits 1 and names "npm run index" when index.json is stale, and 0 
   await assert.rejects(run(process.execPath, [script]), /registry\/plugins\/broken\.json/);
   assert.equal(await readFile(index, 'utf8'), before);
 });
+
+// The guard that runs the builder compares paths, and Node resolves a symlink
+// for the module's own.
+test('runs when its path goes through a symlink', async () => {
+  const script = await copyScript();
+  await symlink(script.replace('build-index.mjs', ''), join(root, 'linked'));
+  await put('demo.json', { slug: 'demo' });
+
+  await run(process.execPath, [join(root, 'linked', 'build-index.mjs')]);
+
+  assert.deepEqual(JSON.parse(await readFile(join(registry, 'index.json'), 'utf8')).plugins, [{ slug: 'demo' }]);
+});

@@ -8,7 +8,7 @@
 /** @typedef {import('./build-index.mjs').EntryFile} EntryFile */
 /** @typedef {import('./build-index.mjs').Problem} Problem */
 /** @typedef {import('./server-checks.mjs').ServerChecks} ServerChecks */
-/** @typedef {{ file: string, slug: string, channel: string, version: string, tarballUrl: string, sha256: string }} Release */
+/** @typedef {{ file: string, slug: string, category: unknown, channel: string, version: string, tarballUrl: string, sha256: string }} Release */
 
 import { indexSizeProblems } from './build-index.mjs';
 
@@ -230,8 +230,11 @@ export const checkEntries = (files, indexText, server) => {
   };
 };
 
-/** The releases of an entry that hold the three strings a download needs. */
-const releasesOf = (entry) => {
+/**
+ * The releases of an entry that hold the three strings a download needs, on a
+ * release channel a server knows, each with the entry's category.
+ */
+const releasesOf = (entry, channels) => {
   if (!isObject(entry) || !isObject(entry.releases)) {
     return [];
   }
@@ -239,17 +242,18 @@ const releasesOf = (entry) => {
   return Object.entries(entry.releases).flatMap(([channel, release]) => {
     const { version, tarballUrl, sha256 } = isObject(release) ? release : {};
 
-    return [version, tarballUrl, sha256].every((value) => typeof value === 'string')
-      ? [{ channel, version, tarballUrl, sha256 }]
+    return channels.includes(channel) && [version, tarballUrl, sha256].every((value) => typeof value === 'string')
+      ? [{ category: entry.category, channel, version, tarballUrl, sha256 }]
       : [];
   });
 };
 
-/** What a release's artifact is checked against: its version, link and checksum. */
-const artifactKey = ({ version, tarballUrl, sha256 }) => JSON.stringify([version, tarballUrl, sha256]);
+/** What a release's artifact is checked against: its category, version, link and checksum. */
+const artifactKey = ({ category, version, tarballUrl, sha256 }) =>
+  JSON.stringify([category, version, tarballUrl, sha256]);
 
 /** Each release the base index lists, by slug and release channel. An unreadable base index lists none. */
-const releasesInBase = (baseIndexText) => {
+const releasesInBase = (baseIndexText, channels) => {
   let plugins;
 
   try {
@@ -260,7 +264,7 @@ const releasesInBase = (baseIndexText) => {
 
   return new Map(
     (Array.isArray(plugins) ? plugins : []).flatMap((entry) =>
-      releasesOf(entry).map((release) => [JSON.stringify([entry.slug, release.channel]), artifactKey(release)]),
+      releasesOf(entry, channels).map((release) => [JSON.stringify([entry.slug, release.channel]), artifactKey(release)]),
     ),
   );
 };
@@ -272,16 +276,17 @@ const releasesInBase = (baseIndexText) => {
  *
  * @param {string | null} baseIndexText
  * @param {EntryFile[]} files
+ * @param {readonly string[]} channels The release channels a server knows.
  * @returns {Release[]}
  */
-export const releasesToCheck = (baseIndexText, files) => {
-  const before = releasesInBase(baseIndexText);
+export const releasesToCheck = (baseIndexText, files, channels) => {
+  const before = releasesInBase(baseIndexText, channels);
   const changed = new Map();
 
   for (const { file, name, entry } of files) {
     const slug = typeof entry.slug === 'string' ? entry.slug : name;
 
-    for (const release of releasesOf(entry)) {
+    for (const release of releasesOf(entry, channels)) {
       if (before.get(JSON.stringify([slug, release.channel])) === artifactKey(release)) {
         continue;
       }

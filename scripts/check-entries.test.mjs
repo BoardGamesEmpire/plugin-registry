@@ -276,42 +276,61 @@ describe('releasesToCheck', () => {
   const other = { version: '2.0.0', tarballUrl: 'https://example.com/demo-2.0.0.tgz', sha256: 'b'.repeat(64) };
   const withReleases = (releases) => fileOf({ ...base(), releases });
   const baseIndex = renderIndex(manifest, [withReleases({ stable: release })]);
-  const expected = (channel, value) => ({ file: path, slug: 'data-gateway-demo', channel, ...value });
+  const expected = (channel, value) => ({
+    file: path,
+    slug: 'data-gateway-demo',
+    category: base().category,
+    channel,
+    ...value,
+  });
+  const toCheck = (baseIndexText, files) => releasesToCheck(baseIndexText, files, server.PLUGIN_RELEASE_CHANNELS);
 
   test('takes every release when there is no base index', () => {
     const files = [withReleases({ stable: release, beta: other })];
 
-    assert.deepEqual(releasesToCheck(null, files), [expected('stable', release), expected('beta', other)]);
+    assert.deepEqual(toCheck(null, files), [expected('stable', release), expected('beta', other)]);
   });
 
   test('takes nothing when a release is unchanged', () => {
-    assert.deepEqual(releasesToCheck(baseIndex, [withReleases({ stable: release })]), []);
+    assert.deepEqual(toCheck(baseIndex, [withReleases({ stable: release })]), []);
   });
 
   for (const [field, value] of Object.entries(other)) {
     test(`takes a release whose ${field} changed`, () => {
       const next = { ...release, [field]: value };
 
-      assert.deepEqual(releasesToCheck(baseIndex, [withReleases({ stable: next })]), [expected('stable', next)]);
+      assert.deepEqual(toCheck(baseIndex, [withReleases({ stable: next })]), [expected('stable', next)]);
     });
   }
+
+  // Or an entry could move to another category without its artifact being read.
+  test("takes an unchanged release when the entry's category changed", () => {
+    const moved = fileOf({ ...base(), category: 'feedback-sink', releases: { stable: release } });
+
+    assert.deepEqual(toCheck(baseIndex, [moved]), [{ ...expected('stable', release), category: 'feedback-sink' }]);
+  });
+
+  // A server never offers one, so a made-up channel must not queue a download.
+  test('leaves out a release on a channel a server does not know', () => {
+    assert.deepEqual(toCheck(null, [withReleases({ nightly: release, stable: other })]), [expected('stable', other)]);
+  });
 
   test('takes a release on a new release channel, and only that one', () => {
     const files = [withReleases({ stable: release, beta: other })];
 
-    assert.deepEqual(releasesToCheck(baseIndex, files), [expected('beta', other)]);
+    assert.deepEqual(toCheck(baseIndex, files), [expected('beta', other)]);
   });
 
   test('takes the same slug, version, link and checksum on two release channels once', () => {
     const files = [withReleases({ stable: release, beta: release })];
 
-    assert.deepEqual(releasesToCheck(null, files), [expected('stable', release)]);
+    assert.deepEqual(toCheck(null, files), [expected('stable', release)]);
   });
 
   test('takes the same link and checksum under two versions both, since the artifact can match only one', () => {
     const next = { ...release, version: '1.0.1' };
 
-    assert.deepEqual(releasesToCheck(null, [withReleases({ stable: release, beta: next })]), [
+    assert.deepEqual(toCheck(null, [withReleases({ stable: release, beta: next })]), [
       expected('stable', release),
       expected('beta', next),
     ]);
@@ -321,10 +340,10 @@ describe('releasesToCheck', () => {
     const broken = [null, 'x', { ...release, sha256: 1 }];
 
     for (const value of broken) {
-      assert.deepEqual(releasesToCheck(null, [withReleases({ stable: value })]), []);
+      assert.deepEqual(toCheck(null, [withReleases({ stable: value })]), []);
     }
 
-    assert.deepEqual(releasesToCheck(null, [fileOf({ ...base(), releases: null })]), []);
+    assert.deepEqual(toCheck(null, [fileOf({ ...base(), releases: null })]), []);
   });
 });
 

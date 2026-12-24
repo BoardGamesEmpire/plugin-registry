@@ -48,6 +48,7 @@ const recordingFetch = () => {
 const releaseFor = (path, bytes, overrides = {}) => ({
   file: 'registry/plugins/demo-sink.json',
   slug: 'demo-sink',
+  category: 'feedback-sink',
   channel: 'stable',
   version: '1.2.0',
   tarballUrl: `${ORIGIN}${path}`,
@@ -153,6 +154,12 @@ describe('checkArtifact', () => {
 
   test("reports an artifact whose plugin manifest has another version than the entry's", async () => {
     assertOneProblem(await run(releaseFor('/good.tgz', good, { version: '1.3.0' })), /version 1\.2\.0.*1\.3\.0/);
+  });
+
+  test("reports an artifact whose plugin manifest has another category than the entry's", async () => {
+    const release = releaseFor('/good.tgz', good, { category: 'data-gateway' });
+
+    assertOneProblem(await run(release), /category feedback-sink.*data-gateway/);
   });
 
   test("quotes the plugin author CLI's code for a forbidden import", async () => {

@@ -5,7 +5,7 @@
  * refused.
  */
 import { appendFile, readFile } from 'node:fs/promises';
-import { printable } from './build-index.mjs';
+import { isMain, printable } from './build-index.mjs';
 
 const COMPARE = 'https://api.github.com/repos/BoardGamesEmpire/backend/compare/master...';
 
@@ -51,7 +51,7 @@ const compareWithMaster = async (sha) => {
   return (await response.json()).status;
 };
 
-if (import.meta.main) {
+if (isMain(import.meta.url)) {
   try {
     const text = await readFile(new URL('../backend-commit', import.meta.url), 'utf8');
     const sha = await checkPin(text, compareWithMaster);
