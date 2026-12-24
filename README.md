@@ -217,7 +217,8 @@ cd ..
 npm run check
 ```
 
-- `npm run check` downloads the releases that differ from `origin/master`.
+- `npm run check` downloads the releases that differ from `origin/master`. If
+  `backend-commit` differs too, it downloads every release.
 - In a fork, `origin/master` may be old. Add `-- --base <git ref>` to compare
   with another branch.
 - `npm run check -- --all` downloads every release.
@@ -284,8 +285,9 @@ so the reviewer does. Other plugins keep their own names.
 `backend-commit` holds the backend commit the check uses. Move it when the
 server's rules change, in a pull request of its own.
 
-Such a pull request changes no release, so its check downloads none. Check
-every release against the new commit yourself, before you open it.
+Its check downloads every release and checks it against the new commit. A
+release merged after that check ran is checked by the run on `master`, so
+update the pull request from `master` before you merge it.
 
 1. Pick a commit on the backend's `master` branch.
 2. Build that commit in your backend copy. Replace `<SHA>` with its 40
@@ -300,8 +302,8 @@ every release against the new commit yourself, before you open it.
    cd ..
    ```
 
-3. Run `npm run check -- --all`.
-4. Put the SHA in `backend-commit`, on one line.
+3. Put the SHA in `backend-commit`, on one line.
+4. Run `npm run check`.
 5. Open a pull request. The check refuses a commit that is not on `master`,
    including a commit from a fork.
 

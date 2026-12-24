@@ -1,12 +1,15 @@
 /**
  * `npm run check`: checks every entry, and the plugin artifacts of the
- * releases that differ from a base ref (BoardGamesEmpire/backend#1098).
+ * releases that differ from a base ref (BoardGamesEmpire/backend#1098). When
+ * `backend-commit` differs from the base, the rules may have changed, so it
+ * checks every release.
  *
  * Options: `--base <git ref>` (default `origin/master`) or `--all`, which
  * checks every release. The backend checkout is `BGE_BACKEND_DIR`, or
  * `./backend`.
  */
 import { execFile } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
@@ -23,7 +26,10 @@ const git = async (...args) => {
   return stdout;
 };
 
-/** The index at `ref`, or `null` when that commit has none, so every release is checked. */
+/**
+ * The index at `ref`, or `null` when every release has to be checked: that
+ * commit has no index, or names another backend commit.
+ */
 const readBaseIndex = async (ref) => {
   let commit;
 
@@ -33,11 +39,10 @@ const readBaseIndex = async (ref) => {
     throw new Error(`There is no git ref "${ref}" here. Fetch it, name another with --base, or use --all.`);
   }
 
-  try {
-    return await git('show', `${commit}:registry/index.json`);
-  } catch {
-    return null;
-  }
+  const atBase = (path) => git('show', `${commit}:${path}`).catch(() => null);
+  const pin = await readFile(join(root, 'backend-commit'), 'utf8').catch(() => null);
+
+  return (await atBase('backend-commit'))?.trim() === pin?.trim() ? atBase('registry/index.json') : null;
 };
 
 const count = (number, one, many) => `${number} ${number === 1 ? one : many}`;

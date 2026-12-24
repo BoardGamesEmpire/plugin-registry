@@ -186,6 +186,22 @@ test("exits 1 for an artifact's error alone", async () => {
   assert.match(stdout, /^error registry\/plugins\/demo-sink\.json: releases\.stable: the checksum/m);
 });
 
+// A release another entry merged since the maintainer last ran a full check is
+// unchanged here, and still has to pass the new commit's rules.
+test('checks every release when the backend commit differs from the base', async () => {
+  const entry = entryOf();
+  await put('demo-sink', entry);
+  await writeFile(join(root, 'registry', 'index.json'), JSON.stringify({ plugins: [entry] }));
+  await writeFile(join(root, 'backend-commit'), `${'a'.repeat(40)}\n`);
+  await saveAsBase();
+  const unmoved = await check(['--base', 'base'], { stubbed: true });
+  await writeFile(join(root, 'backend-commit'), `${'b'.repeat(40)}\n`);
+  const moved = await check(['--base', 'base'], { stubbed: true });
+
+  assert.match(unmoved.stdout, /^1 entry, 0 releases checked$/m);
+  assert.match(moved.stdout, /^1 entry, 1 release checked$/m);
+});
+
 test('exits 1 for a base ref that does not exist', async () => {
   const { code, stderr } = await check(['--base', 'nope']);
 
