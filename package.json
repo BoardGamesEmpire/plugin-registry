@@ -1,0 +1,10 @@
+{
+  "name": "plugin-registry",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "index": "node scripts/build-index.mjs",
+    "test": "node --test \"scripts/**/*.test.mjs\""
+  }
+}

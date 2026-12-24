@@ -1,0 +1,4 @@
+# A backend checkout used by `npm run check`.
+/backend/
+/tmp/
+.claude/
