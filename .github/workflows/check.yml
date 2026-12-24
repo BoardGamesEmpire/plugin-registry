@@ -1,0 +1,71 @@
+name: check
+
+# `pull_request`, never `pull_request_target`: a pull request runs with a
+# read-only token and no secrets (BoardGamesEmpire/backend#1098). The weekly run
+# notices a plugin artifact that was removed or replaced after its review.
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Check that the index is current
+        run: npm run index -- --check
+
+      - name: Check the backend commit
+        id: pin
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-pin.mjs
+
+      - name: Check out the backend
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: BoardGamesEmpire/backend
+          ref: ${{ steps.pin.outputs.sha }}
+          path: backend
+          persist-credentials: false
+
+      - name: Build the plugin libraries
+        working-directory: backend
+        env:
+          NX_NO_CLOUD: 'true'
+        run: |
+          npm ci
+          npm run nx -- build plugin-toolkit
+
+      - name: Test the checker
+        run: npm test
+
+      - name: Check what the pull request changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: npm run check -- --base "origin/$BASE"
+
+      - name: Check every release
+        if: github.event_name != 'pull_request'
+        run: npm run check -- --all
